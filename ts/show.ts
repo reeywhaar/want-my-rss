@@ -132,6 +132,8 @@ async function main(): Promise<void> {
   const fr = document.createElement("template");
   fr.innerHTML = await render({ data, url });
   if (mediaHidden) hideMedia(fr.content.querySelector("#items")!);
+  // Lays the page out with the titles column, where there's room for it
+  container.classList.add("body--feed");
   container.append(fr.content);
 
   const sortArticles = (sort: Sorting) => {
@@ -144,6 +146,7 @@ async function main(): Promise<void> {
         (x as HTMLElement).dataset.sortIndex = i.toString();
         articleContainer.appendChild(x);
       });
+    orderTitles();
   };
   const sort = await Storage.get("sort");
   if (sort !== "none") sortArticles(sort);
@@ -177,6 +180,19 @@ async function main(): Promise<void> {
     showMedia(placeholder);
   });
 
+  document.addEventListener("click", (e) => {
+    const link = (e.target as Element).closest?.(".titles__link");
+    if (!link) return;
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
+      return;
+    const article = document.getElementById(
+      link.getAttribute("href")!.slice(1)
+    );
+    if (!article) return;
+    e.preventDefault();
+    scrollToArticle(article, () => unwrapVisibleItems(data.items));
+  });
+
   document
     .querySelector(".items-sort__select")!
     .addEventListener("change", async (e) => {
@@ -186,10 +202,24 @@ async function main(): Promise<void> {
     });
 
   unwrapVisibleItems(data.items);
+  markCurrentTitle();
 
   const resizeScrollHandler = throttle(() => {
+    // Articles passed on the way to a picked one aren't loaded
+    if (titleJump && !titleJump.ended) return;
     unwrapVisibleItems(data.items);
+    // The picked title stays marked, even if its article can't reach the top
+    if (titleJump) return;
+    markCurrentTitle();
   }, 150);
+
+  // Scrolling by hand ends a jump to an article, and its title's mark
+  for (const type of ["wheel", "keydown", "touchstart", "mousedown"]) {
+    window.addEventListener(type, () => (titleJump = null), {
+      capture: true,
+      passive: true,
+    });
+  }
 
   window.addEventListener("scroll", resizeScrollHandler);
   window.addEventListener("resize", resizeScrollHandler);
@@ -248,6 +278,25 @@ async function render({
   const escapedUrl = escapeHtml(url);
   const store = await Storage.getAll();
   return `
+    <nav class="titles body__titles" aria-label="Articles">
+      <ol class="titles__list">
+        ${data.items
+          .map(
+            (item, index) =>
+              `<li class="titles__item" data-index="${index}"><a class="titles__link" href="#item-${index}"><span class="titles__title">${t(
+                item,
+                ".title",
+                "Untitled",
+                t.escape
+              )}</span>${vif(
+                () => item.date!,
+                (date) =>
+                  `<time is="relative-date" class="titles__date" data-relative="${store.useRelativeTime}" datetime="${date}" title="${date}">${date}</time>`
+              )}</a></li>`
+          )
+          .join("")}
+      </ol>
+    </nav>
     <div class="controls body__controls">
       <theme-switch class="controls__theme-switch"></theme-switch>
       <label class="capsule items-sort">
@@ -304,7 +353,7 @@ async function render({
         ${data.items
           .map(
             (item, index) => `
-              <article class="item items__item" data-index="${index}" data-collapsed="true" data-datetime="${vif(
+              <article class="item items__item" id="item-${index}" data-index="${index}" data-collapsed="true" data-datetime="${vif(
                 () => item.date!.getTime(),
                 (date) => date,
                 () => 0
@@ -408,9 +457,82 @@ async function render({
   `;
 }
 
+/** Puts the titles column in the order the articles are in */
+function orderTitles() {
+  const list = document.querySelector(".titles__list");
+  if (!list) return;
+  const articles = document.querySelectorAll<HTMLElement>("#items > .item");
+  for (const article of Array.from(articles)) {
+    const entry = list.querySelector(
+      `:scope > [data-index="${article.dataset.index}"]`
+    );
+    if (entry) list.appendChild(entry);
+  }
+}
+
+/**
+ * A scroll to an article picked in the titles column, until the reader
+ * scrolls on by hand
+ */
+let titleJump: { ended: boolean } | null = null;
+
+/**
+ * Scrolls smoothly to the article, marking its title. `onEnd` runs once it's
+ * there, as the scroll handler leaves the articles alone on the way.
+ */
+function scrollToArticle(article: HTMLElement, onEnd: () => void) {
+  const jump = { ended: false };
+  titleJump = jump;
+  markTitle(article.dataset.index);
+  const end = () => {
+    window.removeEventListener("scrollend", end);
+    window.clearTimeout(timer);
+    if (titleJump !== jump) return;
+    jump.ended = true;
+    onEnd();
+  };
+  window.addEventListener("scrollend", end);
+  // There's no scrollend without a scroll, nor before Firefox 109
+  const timer = window.setTimeout(end, 1500);
+  article.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+let currentTitleIndex: string | undefined;
+
+/** Marks the title of the article being read */
+function markCurrentTitle() {
+  markTitle(findCurrentArticle()?.dataset.index);
+}
+
+/** Marks the article's title, scrolling the titles column to keep it in sight */
+function markTitle(index: string | undefined) {
+  const column = document.querySelector<HTMLElement>(".titles");
+  // Not shown without room for it
+  if (!column || column.getClientRects().length === 0) return;
+  if (index === currentTitleIndex) return;
+  currentTitleIndex = index;
+  column.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  if (index === undefined) return;
+  const link = column.querySelector(
+    `.titles__item[data-index="${index}"] > .titles__link`
+  );
+  if (!link) return;
+  link.setAttribute("aria-current", "location");
+  // Not scrollIntoView, which would scroll the page along with the column
+  const box = column.getBoundingClientRect();
+  const rect = link.getBoundingClientRect();
+  if (rect.top < box.top) column.scrollTop -= box.top - rect.top;
+  else if (rect.bottom > box.bottom)
+    column.scrollTop += rect.bottom - box.bottom;
+}
+
 function findCurrentArticle(): HTMLElement | null {
-  const center = document.body.clientWidth / 2;
-  const height = document.body.clientHeight;
+  const items = document.getElementById("items");
+  if (!items) return null;
+  // The middle of the articles, wherever the titles column puts them
+  const box = items.getBoundingClientRect();
+  const center = box.left + box.width / 2;
+  const height = window.innerHeight;
   let startPosition = 0;
   while (startPosition <= height) {
     const target = document
@@ -438,14 +560,7 @@ function setExpansion() {
         if (!entry.isIntersecting) continue;
         const itemEl = findParent(entry.target as HTMLElement, ".item");
         if (!itemEl) throw new Error("Parent not found");
-        const contentEl =
-          itemEl.querySelector<HTMLDivElement>(".item__content");
-        if (!contentEl) throw new Error("Content element not found");
-        setTimeout(() => {
-          if (contentEl.scrollHeight - contentEl.clientHeight <= 100) {
-            itemEl.dataset.collapsed = "false";
-          }
-        }, 1000);
+        expandIfShort(itemEl);
       }
     },
     { root: null }
@@ -468,6 +583,19 @@ function setExpansion() {
   });
 
   mobs.observe(document.body, { childList: true, subtree: true });
+}
+
+/** Opens up an article whose content fits without collapsing */
+function expandIfShort(itemEl: HTMLElement) {
+  const contentEl = itemEl.querySelector<HTMLDivElement>(".item__content");
+  if (!contentEl) throw new Error("Content element not found");
+  // Not loaded yet, so anything would fit: decided once it's loaded
+  if (contentEl.dataset.content) return;
+  setTimeout(() => {
+    if (contentEl.scrollHeight - contentEl.clientHeight <= 100) {
+      itemEl.dataset.collapsed = "false";
+    }
+  }, 1000);
 }
 
 async function setHotkeyNavigation(): Promise<void> {
@@ -758,6 +886,7 @@ function unwrapVisibleContent(item: HTMLDivElement, rssitems: RSSDataItem[]) {
   if (mediaHidden) hideMedia(template.content);
   contentEl.replaceChildren(template.content);
   delete contentEl.dataset.content;
+  expandIfShort(item);
 }
 
 function elementIsVisible(el: HTMLElement) {

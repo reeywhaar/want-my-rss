@@ -144,6 +144,74 @@ test("dates that aren't relative spell the month out", async () => {
   }
 });
 
+test("lists article titles in a column beside the articles, where there's room", async () => {
+  const HOUR = 60 * 60 * 1000;
+  const text = `<p>${"Some words to make the article tall. ".repeat(60)}</p>`.repeat(4);
+  // A description of its own, or the page header takes an article's and fills the window
+  pages["/titles.rss"] = `<?xml version="1.0"?><rss version="2.0"><channel><title>Titles</title><description>Posts</description>
+    ${Array.from({ length: 30 }, (_, i) =>
+      `<item><title>Post ${i + 1}</title><pubDate>${new Date(now - (i * 7 + 3) * HOUR).toUTCString()}</pubDate>
+        <description><![CDATA[${text}]]></description></item>`).join("")}
+    </channel></rss>`;
+  const { tab } = await preview("/titles.rss");
+  const column = () =>
+    firefox.evaluate(tab, `(() => {
+      const column = document.querySelector(".titles");
+      return {
+        shown: getComputedStyle(column).display !== "none",
+        titles: [...column.querySelectorAll(".titles__title")].map((el) => el.textContent),
+        dates: [...column.querySelectorAll(".titles__date")].slice(0, 3).map((el) => el.textContent),
+        current: column.querySelector("[aria-current] .titles__title")?.textContent ?? null,
+      };
+    })()`);
+
+  // Marked once the page has finished setting up, a moment after the articles show
+  await waitFor(async () => (await column()).current);
+  const first = await column();
+  assert.equal(first.shown, true, "the test window is wide enough for it");
+  assert.deepEqual(first.titles, Array.from({ length: 30 }, (_, i) => `Post ${i + 1}`));
+  assert.deepEqual(first.dates, ["3 hours ago", "10 hours ago", "17 hours ago"]);
+  assert.equal(first.current, "Post 1");
+
+  // Picking a title scrolls its article to the top, without loading those passed
+  const link = await firefox.evaluate(tab, `(() => {
+    const column = document.querySelector(".titles");
+    const link = column.querySelectorAll(".titles__link")[19];
+    column.scrollTop += link.getBoundingClientRect().top - innerHeight / 2;
+    return link.getBoundingClientRect().toJSON();
+  })()`);
+  await firefox.send("input.performActions", {
+    context: tab,
+    actions: [{ type: "pointer", id: "mouse", parameters: { pointerType: "mouse" }, actions: [
+      { type: "pointerMove", x: Math.round(link.x + 20), y: Math.round(link.y + 10) },
+      { type: "pointerDown", button: 0 },
+      { type: "pointerUp", button: 0 },
+    ] }],
+  });
+  const articleTop = () => firefox.evaluate(tab, `Math.round(document.getElementById("item-19").getBoundingClientRect().top)`);
+  await waitFor(async () => (await articleTop()) === 0);
+  assert.equal(await articleTop(), 0);
+  assert.equal((await column()).current, "Post 20");
+  assert.equal(
+    await firefox.evaluate(tab, `!!document.querySelector("#item-9 .item__content").dataset.content`),
+    true,
+    "an article passed on the way stays unloaded"
+  );
+
+  // Gone without room for it
+  const chrome = (await firefox.send("browsingContext.getTree", { "moz:scope": "chrome" })).contexts[0].context;
+  const resize = (width) =>
+    firefox.send("script.evaluate", { expression: `window.resizeTo(${width}, window.outerHeight)`, target: { context: chrome }, awaitPromise: false });
+  const width = (await firefox.send("script.evaluate", { expression: "window.outerWidth", target: { context: chrome }, awaitPromise: false })).result.value;
+  try {
+    await resize(1100);
+    await waitFor(async () => !(await column()).shown);
+    assert.equal((await column()).shown, false);
+  } finally {
+    await resize(width);
+  }
+});
+
 test("hides media behind placeholders, loading it only when asked", async () => {
   await firefox.extension(`browser.storage.sync.set({ hideMedia: true })`);
   try {

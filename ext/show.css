@@ -109,6 +109,81 @@ a.noline:not(:hover) {
   }
 }
 
+/* titles: a column of the article titles, where the page has room for it */
+
+.titles {
+  display: none;
+}
+
+/* Articles at full width (60rem), the column at least 200px, and a margin each side */
+@media screen and (min-width: 1200px) {
+  .body--feed {
+    /* As wide as the room beside the articles allows, up to 300px */
+    --titles-width: clamp(200px, calc(100vw - 60rem - 2rem), 300px);
+    /* The articles in the middle of what the column leaves */
+    padding-left: calc(var(--titles-width) + 1rem);
+    padding-right: 1rem;
+  }
+
+  .body--feed > .titles {
+    display: block;
+    /* Along the left edge, scrolling on its own */
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--titles-width);
+    box-sizing: border-box;
+    padding: 0 0 1rem;
+    border-right: 1px solid var(--line-color);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+.titles__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.titles__item + .titles__item {
+  border-top: 1px solid var(--line-color);
+}
+
+.titles__link,
+.titles__link:visited {
+  display: block;
+  /* Rows run the column's full width */
+  padding: 0.6rem 1rem;
+  font-size: 0.85em;
+  line-height: 1.3;
+  color: var(--main-color);
+  text-decoration: none;
+}
+
+.titles__link:hover,
+.titles__link:visited:hover {
+  color: var(--main-color);
+  background: var(--media-placeholder-color);
+}
+
+.titles__link[aria-current="location"] {
+  background: var(--segmented-color);
+}
+
+.titles__title {
+  display: block;
+}
+
+.titles__date {
+  display: block;
+  margin-top: 0.15em;
+  font-size: 0.8em;
+  opacity: var(--header-activity-opacity);
+}
+
 /* header */
 
 .header__top {
