@@ -116,6 +116,34 @@ test("renders the body of JSON Feed items", async () => {
   assert.equal(await body(), "Body text");
 });
 
+test("dates that aren't relative spell the month out", async () => {
+  const old = new Date(now - 100 * DAY);
+  pages["/old.rss"] = `<?xml version="1.0"?><rss version="2.0"><channel><title>Old</title><description>Old posts</description>
+    <item><title>Recent</title><pubDate>${new Date(now - 2 * DAY).toUTCString()}</pubDate></item>
+    <item><title>Old</title><pubDate>${old.toUTCString()}</pubDate></item>
+    </channel></rss>`;
+  const { tab } = await preview("/old.rss");
+  const dates = () =>
+    firefox.evaluate(tab, `[...document.querySelectorAll("#items .item__pubDate")].map((el) => el.textContent.trim())`);
+  // Like 11/14/2026 or 14.11.2026, which reads differently from place to place
+  const allNumbers = /\d+[./-]\d+[./-]\d+/;
+
+  const [recent, past] = await dates();
+  assert.equal(recent, "2 days ago");
+  assert.doesNotMatch(past, allNumbers);
+  assert.match(past, new RegExp(`\\b${old.getFullYear()}\\b`), "older than a month: an absolute date");
+
+  await firefox.extension(`browser.storage.sync.set({ useRelativeTime: false })`);
+  try {
+    await waitFor(async () => (await dates())[0] !== "2 days ago");
+    const [recentAbsolute] = await dates();
+    assert.doesNotMatch(recentAbsolute, allNumbers);
+    assert.notEqual(recentAbsolute, "2 days ago", "relative time off");
+  } finally {
+    await firefox.extension(`browser.storage.sync.remove("useRelativeTime")`);
+  }
+});
+
 test("hides media behind placeholders, loading it only when asked", async () => {
   await firefox.extension(`browser.storage.sync.set({ hideMedia: true })`);
   try {
