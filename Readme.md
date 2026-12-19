@@ -21,6 +21,15 @@ Contributions are welcome. Fill issues, make prs!
 
 ## Changelog
 
+### 0.42
+
+_I Swear They Moved That Sign_
+
+- Added a column of article titles beside the feed preview when the window is wide enough: click a title to jump to its article, and the one you're reading stays highlighted
+- Added a bar with the feed title and subscribe button that slides in once the page title is scrolled away
+- Dates older than a month, and all dates with relative time turned off, now spell out the month (Nov 14, 2026, 9:08 PM)
+- Fixed long articles sometimes opening in full after scrolling quickly past them
+
 ### 0.41
 
 _Don't chain my heart_
