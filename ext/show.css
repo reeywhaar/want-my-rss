@@ -28,6 +28,8 @@
   --checkbox-border-color: rgba(0, 0, 0, 0.2);
   --checkbox-checked-color: #d4d4db;
   --checkbox-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.75 7.4l2.75 2.75 5.75-6' fill='none' stroke='%2315141a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+
+  --topbar-height: 46px;
 }
 
 html {
@@ -125,6 +127,14 @@ a.noline:not(:hover) {
     padding-right: 1rem;
   }
 
+  .body--feed > .topbar {
+    left: var(--titles-width);
+  }
+
+  .topbar__inner {
+    padding: 0 1rem;
+  }
+
   .body--feed > .titles {
     display: block;
     /* Along the left edge, scrolling on its own */
@@ -182,6 +192,60 @@ a.noline:not(:hover) {
   margin-top: 0.15em;
   font-size: 0.8em;
   opacity: var(--header-activity-opacity);
+}
+
+/* topbar: the feed's title and subscribe button, once the page's title has left the screen */
+
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  height: var(--topbar-height);
+  background: var(--background-color);
+  border-bottom: 1px solid var(--line-color);
+  transform: translateY(-100%);
+  visibility: hidden;
+  transition:
+    transform 0.2s,
+    visibility 0s 0.2s;
+}
+
+.topbar[data-shown] {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.2s;
+}
+
+/* Lined up with the articles */
+.topbar__inner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+}
+
+@media screen and (max-width: 60rem) {
+  .topbar__inner {
+    padding: 0 1rem;
+  }
+}
+
+.topbar__title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar__subscribe {
+  flex: 0 0 auto;
 }
 
 /* header */
@@ -360,6 +424,8 @@ a.header__main-url:visited:hover {
   padding: 1rem;
   border-radius: var(--item-border-radius);
   overflow: hidden;
+  /* Scrolled to just below the bar at the top */
+  scroll-margin-top: calc(var(--topbar-height) + 0.5rem);
 }
 
 @media screen and (max-width: 60rem) {

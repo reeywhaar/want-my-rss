@@ -188,7 +188,12 @@ test("lists article titles in a column beside the articles, where there's room",
       { type: "pointerUp", button: 0 },
     ] }],
   });
-  const articleTop = () => firefox.evaluate(tab, `Math.round(document.getElementById("item-19").getBoundingClientRect().top)`);
+  // Its top just below the bar at the top
+  const articleTop = () =>
+    firefox.evaluate(tab, `(() => {
+      const article = document.getElementById("item-19");
+      return Math.round(article.getBoundingClientRect().top - parseFloat(getComputedStyle(article).scrollMarginTop));
+    })()`);
   await waitFor(async () => (await articleTop()) === 0);
   assert.equal(await articleTop(), 0);
   assert.equal((await column()).current, "Post 20");
@@ -210,6 +215,32 @@ test("lists article titles in a column beside the articles, where there's room",
   } finally {
     await resize(width);
   }
+});
+
+test("shows a bar with the title and subscribe button once the page title has left the screen", async () => {
+  pages["/bar.rss"] = `<?xml version="1.0"?><rss version="2.0"><channel><title>Feed with a bar</title><description>Posts</description>
+    ${Array.from({ length: 10 }, (_, i) => `<item><title>Post ${i + 1}</title><description><![CDATA[<p>${"Words. ".repeat(300)}</p>]]></description></item>`).join("")}
+    </channel></rss>`;
+  const { tab } = await preview("/bar.rss");
+  const bar = () =>
+    firefox.evaluate(tab, `(() => {
+      const bar = document.querySelector(".topbar");
+      return {
+        visible: getComputedStyle(bar).visibility === "visible",
+        title: bar.querySelector(".topbar__title").textContent,
+        subscribe: !!bar.querySelector("subscribe-button"),
+      };
+    })()`);
+
+  assert.deepEqual(await bar(), { visible: false, title: "Feed with a bar", subscribe: true });
+
+  await firefox.evaluate(tab, `(scrollTo(0, document.querySelector(".header__title").getBoundingClientRect().bottom + scrollY + 50), true)`);
+  await waitFor(async () => (await bar()).visible);
+  assert.equal((await bar()).visible, true, "title scrolled off");
+
+  await firefox.evaluate(tab, `(scrollTo(0, 0), true)`);
+  await waitFor(async () => !(await bar()).visible);
+  assert.equal((await bar()).visible, false, "back at the top");
 });
 
 test("hides media behind placeholders, loading it only when asked", async () => {

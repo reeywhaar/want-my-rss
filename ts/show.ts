@@ -135,6 +135,7 @@ async function main(): Promise<void> {
   // Lays the page out with the titles column, where there's room for it
   container.classList.add("body--feed");
   container.append(fr.content);
+  setTopBar();
 
   const sortArticles = (sort: Sorting) => {
     const articleContainer = document.getElementById("items")!;
@@ -297,6 +298,17 @@ async function render({
           .join("")}
       </ol>
     </nav>
+    <div class="topbar body__topbar">
+      <div class="topbar__inner">
+        <span class="topbar__title" aria-hidden="true">${t(
+          data,
+          ".title",
+          "",
+          t.escape
+        )}</span>
+        <subscribe-button class="topbar__subscribe" link="${escapedUrl}"></subscribe-button>
+      </div>
+    </div>
     <div class="controls body__controls">
       <theme-switch class="controls__theme-switch"></theme-switch>
       <label class="capsule items-sort">
@@ -457,6 +469,29 @@ async function render({
   `;
 }
 
+/**
+ * Shows the bar with the feed's title and subscribe button once the page's
+ * title has left the screen
+ */
+function setTopBar() {
+  const bar = document.querySelector<HTMLElement>(".topbar");
+  const title = document.querySelector(".header__title");
+  if (!bar || !title) return;
+  new IntersectionObserver(([entry]) => {
+    bar.toggleAttribute(
+      "data-shown",
+      !entry.isIntersecting && entry.boundingClientRect.top < 0
+    );
+  }).observe(title);
+}
+
+/** How far below the top articles scroll to, clear of the bar */
+function articleInset(): number {
+  const article = document.querySelector("#items > .item");
+  if (!article) return 0;
+  return parseFloat(getComputedStyle(article).scrollMarginTop) || 0;
+}
+
 /** Puts the titles column in the order the articles are in */
 function orderTitles() {
   const list = document.querySelector(".titles__list");
@@ -533,7 +568,8 @@ function findCurrentArticle(): HTMLElement | null {
   const box = items.getBoundingClientRect();
   const center = box.left + box.width / 2;
   const height = window.innerHeight;
-  let startPosition = 0;
+  // Below the bar at the top
+  let startPosition = articleInset();
   while (startPosition <= height) {
     const target = document
       .elementsFromPoint(center, startPosition)
@@ -609,7 +645,9 @@ async function setHotkeyNavigation(): Promise<void> {
         if (!currentEl) return;
         const rect = currentEl.getBoundingClientRect();
         const next =
-          (rect as any).y < -2 ? currentEl : currentEl.previousElementSibling;
+          rect.y < articleInset() - 2
+            ? currentEl
+            : currentEl.previousElementSibling;
         if (!next) {
           window.scrollTo({
             top: 0,
@@ -628,7 +666,7 @@ async function setHotkeyNavigation(): Promise<void> {
         if (!currentEl) return;
         const rect = currentEl.getBoundingClientRect();
         const next =
-          (rect as any).y > 2 ? currentEl : currentEl.nextElementSibling;
+          rect.y > articleInset() + 2 ? currentEl : currentEl.nextElementSibling;
         if (next) {
           next.scrollIntoView({ behavior: "smooth", block: "start" });
         } else {
