@@ -8,6 +8,8 @@ jobs:
   release:
     name: "Release"
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: "Checkout"
         uses: actions/checkout@v7
@@ -24,26 +26,19 @@ jobs:
       - name: "Compile"
         run: npm run compile
 
-      - name: "web-ext build"
-        id: web-ext-build
-        uses: kewisch/action-web-ext@v2
-        with:
-          cmd: build
-          source: ext
+      - name: "web-ext lint"
+        run: npm run webext:lint
 
       - name: "web-ext sign"
-        id: web-ext-sign
-        uses: kewisch/action-web-ext@v2
-        with:
-          cmd: sign
-          source: ${{ steps.web-ext-build.outputs.target }}
-          channel: listed
-          apiKey: ${{ secrets.FIREFOX_API_KEY }}
-          apiSecret: ${{ secrets.FIREFOX_API_SECRET }}
+        run: npx web-ext sign --source-dir ext --channel listed
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}
 
       - name: "Create Release"
         uses: softprops/action-gh-release@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          files: ${{ steps.web-ext-sign.outputs.target || steps.web-ext-build.outputs.target }}
+          files: web-ext-artifacts/*.xpi
+          fail_on_unmatched_files: true
