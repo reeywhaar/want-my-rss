@@ -217,6 +217,63 @@ test("lists article titles in a column beside the articles, where there's room",
   }
 });
 
+test("articles on screen keep still once a picked one is reached", async () => {
+  // Short articles, like a link aggregator's, and one long one
+  pages["/short.rss"] = `<?xml version="1.0"?><rss version="2.0"><channel><title>Short</title><description>Links</description>
+    ${Array.from({ length: 30 }, (_, i) =>
+      `<item><title>Link ${i + 1}</title><description><![CDATA[<p>${
+        i === 16 ? "Long. ".repeat(2000) : `<a href="${server.url}/c/${i}">Comments</a>`
+      }</p>]]></description></item>`).join("")}
+    </channel></rss>`;
+  const { tab } = await preview("/short.rss");
+  await waitFor(() => firefox.evaluate(tab, `!!document.querySelector(".titles [aria-current]")`));
+
+  assert.equal(
+    await firefox.evaluate(tab, `(() => {
+      const below = [...document.querySelectorAll("#items > .item")].find((el) => el.getBoundingClientRect().top > innerHeight);
+      return !below.querySelector(".item__content").dataset.content;
+    })()`),
+    true,
+    "the article below the screen has its content before it comes into view"
+  );
+
+  const link = await firefox.evaluate(tab, `(() => {
+    const column = document.querySelector(".titles");
+    const link = column.querySelectorAll(".titles__link")[14];
+    column.scrollTop += link.getBoundingClientRect().top - innerHeight / 2;
+    return link.getBoundingClientRect().toJSON();
+  })()`);
+  await firefox.send("input.performActions", {
+    context: tab,
+    actions: [{ type: "pointer", id: "mouse", parameters: { pointerType: "mouse" }, actions: [
+      { type: "pointerMove", x: Math.round(link.x + 20), y: Math.round(link.y + 10) },
+      { type: "pointerDown", button: 0 },
+      { type: "pointerUp", button: 0 },
+    ] }],
+  });
+  const onScreen = () =>
+    firefox.evaluate(tab, `[...document.querySelectorAll("#items > .item")]
+      .map((el) => [el.id, el.getBoundingClientRect().toJSON()])
+      .filter(([, r]) => r.bottom > 0 && r.top < innerHeight)
+      .map(([id, r]) => [id, Math.round(r.top), Math.round(r.height)])`);
+  // Reached: its top just below the bar
+  await waitFor(() =>
+    firefox.evaluate(tab, `(() => {
+      const article = document.getElementById("item-14");
+      return Math.round(article.getBoundingClientRect().top - parseFloat(getComputedStyle(article).scrollMarginTop)) === 0;
+    })()`)
+  );
+  await sleep(300);
+  const reached = await onScreen();
+  await sleep(1500);
+  assert.deepEqual(await onScreen(), reached);
+
+  const expand = (n) =>
+    firefox.evaluate(tab, `getComputedStyle(document.querySelector("#item-${n} .item__expand")).display !== "none"`);
+  assert.equal(await expand(16), true, "the long article can be expanded");
+  assert.equal(await expand(15), false, "a short one has nothing to expand");
+});
+
 test("shows a bar with the title and subscribe button once the page title has left the screen", async () => {
   pages["/bar.rss"] = `<?xml version="1.0"?><rss version="2.0"><channel><title>Feed with a bar</title><description>Posts</description>
     ${Array.from({ length: 10 }, (_, i) => `<item><title>Post ${i + 1}</title><description><![CDATA[<p>${"Words. ".repeat(300)}</p>]]></description></item>`).join("")}

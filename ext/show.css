@@ -470,8 +470,12 @@ a.header__main-url:visited:hover {
   font-style: italic;
 }
 
+.item__content {
+  --clipped-height: 600px;
+}
+
 .item[data-collapsed="true"] .item__content {
-  max-height: 600px;
+  max-height: var(--clipped-height);
   overflow: hidden;
 }
 
@@ -538,7 +542,8 @@ a.header__main-url:visited:hover {
   height: 1rem;
 }
 
-.item[data-collapsed="false"] .item__expand {
+/* Only on a clipped article: before its content is in, it isn't known to be */
+.item:not([data-collapsed="true"]) .item__expand {
   display: none;
 }
 

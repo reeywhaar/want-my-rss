@@ -191,7 +191,8 @@ async function main(): Promise<void> {
     );
     if (!article) return;
     e.preventDefault();
-    scrollToArticle(article, () => unwrapVisibleItems(data.items));
+    unwrapAround(article, data.items);
+    scrollToArticle(article, () => unwrapNearbyItems(data.items));
   });
 
   document
@@ -202,13 +203,13 @@ async function main(): Promise<void> {
       sortArticles(sort);
     });
 
-  unwrapVisibleItems(data.items);
+  unwrapNearbyItems(data.items);
   markCurrentTitle();
 
   const resizeScrollHandler = throttle(() => {
     // Articles passed on the way to a picked one aren't loaded
     if (titleJump && !titleJump.ended) return;
-    unwrapVisibleItems(data.items);
+    unwrapNearbyItems(data.items);
     // The picked title stays marked, even if its article can't reach the top
     if (titleJump) return;
     markCurrentTitle();
@@ -365,7 +366,7 @@ async function render({
         ${data.items
           .map(
             (item, index) => `
-              <article class="item items__item" id="item-${index}" data-index="${index}" data-collapsed="true" data-datetime="${vif(
+              <article class="item items__item" id="item-${index}" data-index="${index}" data-datetime="${vif(
                 () => item.date!.getTime(),
                 (date) => date,
                 () => 0
@@ -410,9 +411,7 @@ async function render({
                   </p>
                   <div style="clear: both;"></div>
                 </header>
-                <div class="content item__content" data-content="${
-                  item.id
-                }"></div>
+                <div class="item__content" data-content="${item.id}"></div>
                 <div style="clear: both;"></div>
                 <div class="item__bottom-spacer"></div>
                 <div class="item__expand">Expand</div>
@@ -587,52 +586,35 @@ function setExpansion() {
     if (!e.target.matches(".item__expand")) return;
     const parent = findParent(e.target, ".item");
     if (!parent) throw new Error("Parent not found");
-    parent.dataset.collapsed =
-      parent.dataset.collapsed === "true" ? "false" : "true";
+    // Opened by the reader: it stays open, whatever its content does after
+    parent.dataset.collapsed = "false";
+    parent.dataset.opened = "true";
   });
-
-  const iobs = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const itemEl = findParent(entry.target as HTMLElement, ".item");
-        if (!itemEl) throw new Error("Parent not found");
-        expandIfShort(itemEl);
-      }
-    },
-    { root: null }
-  );
-
-  const observedElements = new WeakSet<Element>();
-
-  document.querySelectorAll(".item__expand").forEach((el) => {
-    if (observedElements.has(el)) return;
-    iobs.observe(el);
-    observedElements.add(el);
-  });
-
-  const mobs = new MutationObserver(() => {
-    document.querySelectorAll(".item__expand").forEach((el) => {
-      if (observedElements.has(el)) return;
-      iobs.observe(el);
-      observedElements.add(el);
-    });
-  });
-
-  mobs.observe(document.body, { childList: true, subtree: true });
 }
 
-/** Opens up an article whose content fits without collapsing */
-function expandIfShort(itemEl: HTMLElement) {
-  const contentEl = itemEl.querySelector<HTMLDivElement>(".item__content");
-  if (!contentEl) throw new Error("Content element not found");
-  // Not loaded yet, so anything would fit: decided once it's loaded
-  if (contentEl.dataset.content) return;
-  setTimeout(() => {
-    if (contentEl.scrollHeight - contentEl.clientHeight <= 100) {
-      itemEl.dataset.collapsed = "false";
-    }
-  }, 1000);
+/** Decides again when an article's content changes size, as its pictures load */
+const contentSizes = new ResizeObserver((entries) => {
+  for (const entry of entries) {
+    const item = (entry.target as HTMLElement).closest<HTMLElement>(".item");
+    if (item) fitContent(item);
+  }
+});
+
+/**
+ * Clips an article that runs well past the clipped height, with an "Expand" to
+ * open it. Decided once its content is in, so it doesn't change size later on
+ * its own.
+ */
+function fitContent(item: HTMLElement) {
+  if (item.dataset.opened) return;
+  const contentEl = item.querySelector<HTMLElement>(".item__content");
+  const body = contentEl?.firstElementChild as HTMLElement | null;
+  if (!contentEl || !body) return;
+  const clipped = parseFloat(
+    getComputedStyle(contentEl).getPropertyValue("--clipped-height")
+  );
+  // Hiding a little would save less than the "Expand" costs
+  item.dataset.collapsed = body.offsetHeight - clipped > 100 ? "true" : "false";
 }
 
 async function setHotkeyNavigation(): Promise<void> {
@@ -904,19 +886,49 @@ function getCharset(input: string | null): string {
   return matches[1].toLocaleLowerCase();
 }
 
-function unwrapVisibleItems(rssitems: RSSDataItem[]) {
-  const items = Array.from(
-    document.querySelectorAll(".item")
-  ) as HTMLDivElement[];
-  for (const item of items) {
-    if (elementIsVisible(item)) {
-      unwrapVisibleContent(item, rssitems);
+/**
+ * Loads the articles on screen and those within a screen of it, so they have
+ * their size before they come into view. Those that grow above the screen
+ * don't move it: the browser keeps what is on screen in place.
+ */
+function unwrapNearbyItems(rssitems: RSSDataItem[]) {
+  const margin = window.innerHeight;
+  for (const item of Array.from(
+    document.querySelectorAll<HTMLElement>("#items > .item")
+  )) {
+    const rect = item.getBoundingClientRect();
+    if (rect.bottom > -margin && rect.top < window.innerHeight + margin) {
+      unwrapContent(item, rssitems);
     }
   }
 }
 
-function unwrapVisibleContent(item: HTMLDivElement, rssitems: RSSDataItem[]) {
-  const contentEl = item.querySelector(".item__content") as HTMLDivElement;
+/**
+ * Loads a picked article and those that will be around it before going there,
+ * so nothing on screen changes size once it's reached. The ones on the way
+ * stay as they are, and so does where the article is.
+ */
+function unwrapAround(article: HTMLElement, rssitems: RSSDataItem[]) {
+  const margin = window.innerHeight;
+  const top = () => article.getBoundingClientRect().top;
+  unwrapContent(article, rssitems);
+  for (let el = article.nextElementSibling; el; el = el.nextElementSibling) {
+    if (el.getBoundingClientRect().top - top() > window.innerHeight + margin)
+      break;
+    unwrapContent(el as HTMLElement, rssitems);
+  }
+  for (
+    let el = article.previousElementSibling;
+    el;
+    el = el.previousElementSibling
+  ) {
+    if (top() - el.getBoundingClientRect().bottom > margin) break;
+    unwrapContent(el as HTMLElement, rssitems);
+  }
+}
+
+function unwrapContent(item: HTMLElement, rssitems: RSSDataItem[]) {
+  const contentEl = item.querySelector<HTMLElement>(".item__content");
   if (!contentEl) return;
   const id = contentEl.dataset.content;
   const data = rssitems.find((x) => x.id === id);
@@ -925,20 +937,14 @@ function unwrapVisibleContent(item: HTMLDivElement, rssitems: RSSDataItem[]) {
   const template = document.createElement("template");
   template.innerHTML = data.content ?? "";
   if (mediaHidden) hideMedia(template.content);
-  contentEl.replaceChildren(template.content);
+  // Its own height, whether the article is clipped or not
+  const body = document.createElement("div");
+  body.className = "content item__body";
+  body.append(template.content);
+  contentEl.replaceChildren(body);
   delete contentEl.dataset.content;
-  expandIfShort(item);
-}
-
-function elementIsVisible(el: HTMLElement) {
-  const rect = el.getBoundingClientRect();
-  return (
-    rect.top >= 0 &&
-    rect.left >= 0 &&
-    rect.bottom <=
-      (window.innerHeight || document.documentElement.clientHeight) &&
-    rect.right <= (window.innerWidth || document.documentElement.clientWidth)
-  );
+  fitContent(item);
+  contentSizes.observe(body);
 }
 
 const throttle = (fn: () => void, delay: number): (() => void) => {
