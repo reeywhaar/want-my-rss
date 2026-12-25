@@ -206,6 +206,37 @@ test("turns hiding media on and off", async () => {
   await waitFor(async () => (await setting()) === false);
 });
 
+test("each option says what it does under its name", async () => {
+  await openOptions();
+  const options =
+    await run(`[...document.querySelectorAll(".options__option")].map((el) => {
+    const checkbox = el.querySelector("input");
+    const help = document.getElementById(checkbox.getAttribute("aria-describedby"));
+    return {
+      name: el.querySelector("label").textContent,
+      help: help?.textContent.length > 20,
+      under: help ? help.getBoundingClientRect().top >= el.querySelector("label span").getBoundingClientRect().bottom - 1 : false,
+    };
+  })`);
+  assert.deepEqual(
+    options,
+    [
+      "Show feed button in address bar",
+      "Show sidebar",
+      "Intercept requests",
+      "Open popup feeds in new tab",
+      "Hide media in feed previews",
+    ].map((name) => ({ name, help: true, under: true }))
+  );
+  assert.equal(
+    await run(
+      `document.querySelector(".options__option .options__icon")?.naturalWidth > 0`
+    ),
+    true,
+    "the address bar button's icon shows in its option"
+  );
+});
+
 test("turns the sidebar off and on (#95)", async () => {
   await openOptions();
   const setting = async () =>

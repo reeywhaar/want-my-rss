@@ -273,6 +273,38 @@ code {
   margin: 0.2rem 0;
 }
 
+/* A setting: the checkbox, its name beside it, and what it does under the name */
+.options__option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.4rem;
+  align-items: center;
+  margin: 0.4rem 0;
+}
+
+.options__option label {
+  display: contents;
+}
+
+.options__option input {
+  margin: 0;
+}
+
+.options__help {
+  grid-column: 2;
+  font-size: 0.85em;
+  color: var(--dim-text-color);
+}
+
+/* The button an option is about, in the line of text. Its drawing sits in the
+   bottom left of its box, so the space goes before it, and little after */
+.options__icon {
+  width: 1em;
+  height: 1em;
+  margin: 0 0.1em 0 0.15em;
+  vertical-align: calc(-0.15em + 2px);
+}
+
 .options__reset-button {
   margin-top: 1.5rem;
 }

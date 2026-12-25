@@ -276,6 +276,51 @@ function CustomFeedReaders({
   return root;
 }
 
+type BooleanSetting =
+  | "showInAddressBar"
+  | "redirectRequests"
+  | "openInNewTab"
+  | "hideMedia"
+  | "showSidebar";
+
+/** A checkbox for a yes-or-no setting, with a line under it saying what it does */
+function SettingCheckbox({
+  setting,
+  label,
+  help,
+}: {
+  setting: BooleanSetting;
+  label: (string | Node)[];
+  help: string;
+}) {
+  const div = document.createElement("div");
+  div.className = "options__option";
+
+  const labelEl = document.createElement("label");
+  div.appendChild(labelEl);
+
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  Storage.get(setting).then((val) => (checkbox.checked = val));
+  checkbox.addEventListener("change", () => {
+    Storage.set(setting, checkbox.checked);
+  });
+  labelEl.appendChild(checkbox);
+
+  const span = document.createElement("span");
+  span.append(...label);
+  labelEl.appendChild(span);
+
+  const helpEl = document.createElement("div");
+  helpEl.className = "options__help";
+  helpEl.id = `help-${setting}`;
+  helpEl.textContent = help;
+  checkbox.setAttribute("aria-describedby", helpEl.id);
+  div.appendChild(helpEl);
+
+  return div;
+}
+
 function AdditionalControls({ className = "" }: { className?: string } = {}) {
   const root = document.createElement("div");
   root.className = "options " + className;
@@ -284,118 +329,39 @@ function AdditionalControls({ className = "" }: { className?: string } = {}) {
   header.textContent = "Additional Options";
   root.appendChild(header);
 
-  const addressBarLabel = (() => {
-    const div = document.createElement("div");
-    const label = document.createElement("label");
-    label.title =
-      "The extensions menu button shows the page's feeds either way";
-    div.appendChild(label);
+  // The button the first one is about, as it looks in the address bar
+  const barIcon = document.createElement("img");
+  barIcon.className = "options__icon";
+  barIcon.src = "icons/bar-icon.svg";
+  barIcon.alt = "";
 
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    Storage.get("showInAddressBar").then((val) => (checkbox.checked = val));
-    label.appendChild(checkbox);
-    checkbox.addEventListener("change", () => {
-      Storage.set("showInAddressBar", checkbox.checked);
-    });
-
-    const span = document.createElement("span");
-    span.textContent = "Show feed button in address bar";
-    label.appendChild(span);
-
-    return div;
-  })();
-  root.appendChild(addressBarLabel);
-
-  const interceptLabel = (() => {
-    const div = document.createElement("div");
-    const label = document.createElement("label");
-    label.title = "Redirect url which look like feeds to show page";
-    div.appendChild(label);
-
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    Storage.get("redirectRequests").then((val) => (checkbox.checked = val));
-    label.appendChild(checkbox);
-    checkbox.addEventListener("change", () => {
-      Storage.set("redirectRequests", checkbox.checked);
-    });
-
-    const span = document.createElement("span");
-    span.textContent = "Intercept requests";
-    label.appendChild(span);
-
-    return div;
-  })();
-  root.appendChild(interceptLabel);
-
-  const newTabLabel = (() => {
-    const div = document.createElement("div");
-    const label = document.createElement("label");
-    label.title = "Open links to feeds in popup in new tab";
-    div.appendChild(label);
-
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    Storage.get("openInNewTab").then((val) => (checkbox.checked = val));
-    label.appendChild(checkbox);
-    checkbox.addEventListener("change", () => {
-      Storage.set("openInNewTab", checkbox.checked);
-    });
-
-    const span = document.createElement("span");
-    span.textContent = "Open popup feeds in new tab";
-    label.appendChild(span);
-
-    return div;
-  })();
-  root.appendChild(newTabLabel);
-
-  const hideMediaLabel = (() => {
-    const div = document.createElement("div");
-    const label = document.createElement("label");
-    label.title =
-      "Images, video and audio in feed previews show as placeholders until clicked";
-    div.appendChild(label);
-
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    Storage.get("hideMedia").then((val) => (checkbox.checked = val));
-    label.appendChild(checkbox);
-    checkbox.addEventListener("change", () => {
-      Storage.set("hideMedia", checkbox.checked);
-    });
-
-    const span = document.createElement("span");
-    span.textContent = "Hide media in feed previews";
-    label.appendChild(span);
-
-    return div;
-  })();
-  root.appendChild(hideMediaLabel);
-
-  const sidebarLabel = (() => {
-    const div = document.createElement("div");
-    const label = document.createElement("label");
-    label.title =
-      "A column of article titles beside the feed preview, when the window is wide enough";
-    div.appendChild(label);
-
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    Storage.get("showSidebar").then((val) => (checkbox.checked = val));
-    label.appendChild(checkbox);
-    checkbox.addEventListener("change", () => {
-      Storage.set("showSidebar", checkbox.checked);
-    });
-
-    const span = document.createElement("span");
-    span.textContent = "Show sidebar";
-    label.appendChild(span);
-
-    return div;
-  })();
-  root.appendChild(sidebarLabel);
+  root.append(
+    SettingCheckbox({
+      setting: "showInAddressBar",
+      label: ["Show ", barIcon, "feed button in address bar"],
+      help: "The button stays available in the extensions menu",
+    }),
+    SettingCheckbox({
+      setting: "showSidebar",
+      label: ["Show sidebar"],
+      help: "Pane with articles when the window is wide enough",
+    }),
+    SettingCheckbox({
+      setting: "redirectRequests",
+      label: ["Intercept requests"],
+      help: "Open links to feeds in the preview, instead of downloading them or showing raw XML",
+    }),
+    SettingCheckbox({
+      setting: "openInNewTab",
+      label: ["Open popup feeds in new tab"],
+      help: "Feeds picked from the address bar or extensions menu open in a new tab, instead of the current one",
+    }),
+    SettingCheckbox({
+      setting: "hideMedia",
+      label: ["Hide media in feed previews"],
+      help: "Images, video and audio in feed previews show as placeholders until clicked",
+    })
+  );
 
   const resetButton = document.createElement("button");
   resetButton.className = "button button--danger options__reset-button";
