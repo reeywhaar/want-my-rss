@@ -15,7 +15,9 @@
     "tscheck": "env-cmd --silent -- tsc --noEmit",
     "tscheck:watch": "env-cmd --silent -- tsc --noEmit --watch",
     "test": "env-cmd --silent -- tsc && node --test --test-timeout=120000 tests/",
-    "screenshots": "env-cmd --silent -- tsc && node scripts/screenshots.mjs"
+    "screenshots": "env-cmd --silent -- tsc && node scripts/screenshots.mjs",
+    "format": "prettier --write .",
+    "lint": "prettier --check ."
   },
   "repository": {
     "type": "git",
@@ -31,6 +33,7 @@
   "devDependencies": {
     "@types/firefox-webext-browser": "^143.0.1",
     "env-cmd": "^11.0.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "web-ext": "^10.10.0"
   },

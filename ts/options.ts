@@ -51,9 +51,7 @@ function FeedReaderDialog({
 }: {
   onSave: (reader: StorageFeedReader) => void;
 }): FeedReaderDialogElement {
-  const dialog = document.createElement(
-    "dialog"
-  ) as FeedReaderDialogElement;
+  const dialog = document.createElement("dialog") as FeedReaderDialogElement;
   dialog.className = "feed-dialog";
 
   const form = document.createElement("form");

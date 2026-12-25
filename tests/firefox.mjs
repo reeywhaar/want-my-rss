@@ -56,15 +56,23 @@ export async function launch({ prefs: extraPrefs = {} } = {}) {
   const proc = spawn(
     FIREFOX,
     [
-      "--headless", "--no-remote", "--profile", profile,
-      "--remote-debugging-port", "0",
+      "--headless",
+      "--no-remote",
+      "--profile",
+      profile,
+      "--remote-debugging-port",
+      "0",
       // Lets BiDi open and script extension pages (older Firefox)
       "--remote-allow-system-access",
     ],
     {
       stdio: ["ignore", "ignore", "pipe"],
       // Newer Firefox only takes it from the environment
-      env: { ...process.env, MOZ_HEADLESS: "1", MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" },
+      env: {
+        ...process.env,
+        MOZ_HEADLESS: "1",
+        MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1",
+      },
     }
   );
 
@@ -98,7 +106,10 @@ export async function launch({ prefs: extraPrefs = {} } = {}) {
   try {
     const wsUrl = await new Promise((res, rej) => {
       let err = "";
-      const timer = setTimeout(() => rej(new Error(`Firefox did not start:\n${err}`)), 30000);
+      const timer = setTimeout(
+        () => rej(new Error(`Firefox did not start:\n${err}`)),
+        30000
+      );
       proc.stderr.on("data", (chunk) => {
         err += chunk;
         const m = err.match(/WebDriver BiDi listening on (ws:\/\/\S+)/);
@@ -117,7 +128,11 @@ export async function launch({ prefs: extraPrefs = {} } = {}) {
     ws = new WebSocket(`${wsUrl}/session`);
     await new Promise((res, rej) => {
       ws.addEventListener("open", res, { once: true });
-      ws.addEventListener("error", () => rej(new Error(`Cannot connect to ${wsUrl}`)), { once: true });
+      ws.addEventListener(
+        "error",
+        () => rej(new Error(`Cannot connect to ${wsUrl}`)),
+        { once: true }
+      );
     });
     ws.addEventListener("message", (e) => {
       const msg = JSON.parse(e.data);

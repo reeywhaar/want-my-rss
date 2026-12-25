@@ -23,9 +23,7 @@
     "webRequestBlocking",
     "webNavigation"
   ],
-  "web_accessible_resources": [
-    "show.html"
-  ],
+  "web_accessible_resources": ["show.html"],
   "browser_action": {
     "default_icon": "icons/bar-icon.svg",
     "default_title": "Subscribe to page",
@@ -45,9 +43,7 @@
       "id": "{4d567245-e70d-466a-bb2f-390fc7fb25c2}",
       "strict_min_version": "98.0",
       "data_collection_permissions": {
-        "required": [
-          "none"
-        ]
+        "required": ["none"]
       }
     },
     "gecko_android": {

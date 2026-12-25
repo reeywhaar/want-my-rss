@@ -5,10 +5,13 @@ import { launch, waitFor } from "./firefox.mjs";
 let firefox;
 let tab;
 
-before(async () => {
-  firefox = await launch();
-  tab = await firefox.newTab();
-}, { timeout: 60000 });
+before(
+  async () => {
+    firefox = await launch();
+    tab = await firefox.newTab();
+  },
+  { timeout: 60000 }
+);
 
 after(async () => {
   await firefox?.close();
@@ -24,9 +27,14 @@ const MINIFLUX = {
 /** Opens the options page with `readers` saved as custom feed readers */
 async function openOptions(readers = []) {
   await firefox.navigate(tab, firefox.extUrl("options.html"));
-  await firefox.evaluate(tab, `browser.storage.sync.set({ customFeedReaders: ${JSON.stringify(readers)} })`);
+  await firefox.evaluate(
+    tab,
+    `browser.storage.sync.set({ customFeedReaders: ${JSON.stringify(readers)} })`
+  );
   await firefox.navigate(tab, firefox.extUrl("options.html"));
-  await waitFor(() => firefox.evaluate(tab, `!!document.querySelector(".feed-readers__add")`));
+  await waitFor(() =>
+    firefox.evaluate(tab, `!!document.querySelector(".feed-readers__add")`)
+  );
 }
 
 const run = (expression) => firefox.evaluate(tab, expression);
@@ -35,7 +43,9 @@ const rows = () =>
     name: el.querySelector(".feed-reader__name").textContent,
     url: el.querySelector(".feed-reader__url").textContent,
   }))`);
-const saved = async () => (await run(`browser.storage.sync.get("customFeedReaders")`)).customFeedReaders;
+const saved = async () =>
+  (await run(`browser.storage.sync.get("customFeedReaders")`))
+    .customFeedReaders;
 const dialogOpen = () => run(`document.querySelector(".feed-dialog").open`);
 const fill = (values) =>
   run(`(() => {
@@ -46,7 +56,8 @@ const fill = (values) =>
     };
     ${JSON.stringify(values)}.forEach((value, i) => value !== null && set([name, url, img][i], value));
   })()`);
-const submit = () => run(`document.querySelector(".feed-dialog form").requestSubmit()`);
+const submit = () =>
+  run(`document.querySelector(".feed-dialog form").requestSubmit()`);
 
 test("adds a feed reader through the dialog", async () => {
   await openOptions();
@@ -54,9 +65,16 @@ test("adds a feed reader through the dialog", async () => {
 
   await run(`document.querySelector(".feed-readers__add").click()`);
   assert.equal(await dialogOpen(), true);
-  assert.equal(await run(`document.querySelector(".feed-dialog__title").textContent`), "Add feed reader");
+  assert.equal(
+    await run(`document.querySelector(".feed-dialog__title").textContent`),
+    "Add feed reader"
+  );
 
-  await fill(["Miniflux", "https://miniflux.example.com/bookmarklet?uri=%s", ""]);
+  await fill([
+    "Miniflux",
+    "https://miniflux.example.com/bookmarklet?uri=%s",
+    "",
+  ]);
   await submit();
   assert.equal(await dialogOpen(), false);
   await waitFor(async () => (await rows()).length === 1);
@@ -68,7 +86,11 @@ test("adds a feed reader through the dialog", async () => {
   assert.ok(reader.id, "gets an id");
 
   await openOptions(await saved());
-  assert.deepEqual(await rows(), [{ name: "Miniflux", url: MINIFLUX.url }], "kept after reload");
+  assert.deepEqual(
+    await rows(),
+    [{ name: "Miniflux", url: MINIFLUX.url }],
+    "kept after reload"
+  );
 });
 
 test("doesn't save without a name, or a url without %s or %r", async () => {
@@ -82,7 +104,9 @@ test("doesn't save without a name, or a url without %s or %r", async () => {
   await submit();
   assert.equal(await dialogOpen(), true, "url without a placeholder");
   assert.equal(
-    await run(`document.querySelectorAll(".feed-dialog .text-input")[1].validationMessage`),
+    await run(
+      `document.querySelectorAll(".feed-dialog .text-input")[1].validationMessage`
+    ),
     "URL must contain %s or %r"
   );
 
@@ -96,24 +120,37 @@ test("doesn't save without a name, or a url without %s or %r", async () => {
 test("edits a feed reader in place", async () => {
   await openOptions([MINIFLUX, { ...MINIFLUX, id: "other", name: "Other" }]);
   await run(`document.querySelector(".feed-reader .button").click()`);
-  assert.equal(await run(`document.querySelector(".feed-dialog__title").textContent`), "Edit feed reader");
-  assert.equal(await run(`document.querySelector(".feed-dialog .text-input").value`), "Miniflux");
+  assert.equal(
+    await run(`document.querySelector(".feed-dialog__title").textContent`),
+    "Edit feed reader"
+  );
+  assert.equal(
+    await run(`document.querySelector(".feed-dialog .text-input").value`),
+    "Miniflux"
+  );
 
   await fill(["Miniflux (home)", null, null]);
   await submit();
   await waitFor(async () => (await saved())[0].name === "Miniflux (home)");
   assert.deepEqual(
     (await saved()).map((x) => [x.id, x.name]),
-    [["miniflux", "Miniflux (home)"], ["other", "Other"]]
+    [
+      ["miniflux", "Miniflux (home)"],
+      ["other", "Other"],
+    ]
   );
 });
 
 test("removes a feed reader after confirming", async () => {
   await openOptions([MINIFLUX]);
-  await run(`(window.confirm = () => false, document.querySelector(".feed-reader .button--danger").click())`);
+  await run(
+    `(window.confirm = () => false, document.querySelector(".feed-reader .button--danger").click())`
+  );
   assert.equal((await saved()).length, 1, "kept when not confirmed");
 
-  await run(`(window.confirm = () => true, document.querySelector(".feed-reader .button--danger").click())`);
+  await run(
+    `(window.confirm = () => true, document.querySelector(".feed-reader .button--danger").click())`
+  );
   await waitFor(async () => (await rows()).length === 0);
   assert.deepEqual(await saved(), []);
 });
@@ -134,12 +171,17 @@ test("closes on a backdrop click, without saving", async () => {
   await mouse("mousedown", ".feed-dialog", 1, 1);
   await mouse("click", ".feed-dialog", 1, 1);
   assert.equal(await dialogOpen(), false, "click on the backdrop");
-  assert.deepEqual((await saved()).map((x) => x.name), ["Miniflux"]);
+  assert.deepEqual(
+    (await saved()).map((x) => x.name),
+    ["Miniflux"]
+  );
 });
 
 test("turns the address bar icon off and on", async () => {
   await openOptions();
-  const setting = async () => (await run(`browser.storage.sync.get("showInAddressBar")`)).showInAddressBar;
+  const setting = async () =>
+    (await run(`browser.storage.sync.get("showInAddressBar")`))
+      .showInAddressBar;
   const checkbox = `[...document.querySelectorAll(".options label")].find((x) => x.textContent === "Show feed button in address bar").querySelector("input")`;
   await waitFor(() => run(`${checkbox}.checked`));
 
@@ -152,7 +194,8 @@ test("turns the address bar icon off and on", async () => {
 
 test("turns hiding media on and off", async () => {
   await openOptions();
-  const setting = async () => (await run(`browser.storage.sync.get("hideMedia")`)).hideMedia;
+  const setting = async () =>
+    (await run(`browser.storage.sync.get("hideMedia")`)).hideMedia;
   const checkbox = `[...document.querySelectorAll(".options label")].find((x) => x.textContent === "Hide media in feed previews").querySelector("input")`;
   assert.equal(await run(`${checkbox}.checked`), false, "off by default");
 
@@ -165,7 +208,8 @@ test("turns hiding media on and off", async () => {
 
 test("turns the sidebar off and on (#95)", async () => {
   await openOptions();
-  const setting = async () => (await run(`browser.storage.sync.get("showSidebar")`)).showSidebar;
+  const setting = async () =>
+    (await run(`browser.storage.sync.get("showSidebar")`)).showSidebar;
   const checkbox = `[...document.querySelectorAll(".options label")].find((x) => x.textContent === "Show sidebar").querySelector("input")`;
   assert.equal(await run(`${checkbox}.checked`), true, "on by default");
 

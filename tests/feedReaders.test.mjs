@@ -10,5 +10,8 @@ test("system gets a feed: link with the raw feed url", () => {
 });
 
 test("inoreader goes through feed search, which finds feeds nobody follows yet", () => {
-  assert.equal(link("inoreader"), `https://www.inoreader.com/search/feeds/${encodeURIComponent(FEED)}`);
+  assert.equal(
+    link("inoreader"),
+    `https://www.inoreader.com/search/feeds/${encodeURIComponent(FEED)}`
+  );
 });

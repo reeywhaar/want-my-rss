@@ -69,10 +69,16 @@ function landscape({ sky, sun, hills }, width = 1200, height = 600) {
       const { level, waves, color } = layers[i];
       const line =
         height *
-        (level + waves.reduce((sum, [amp, freq, phase]) => sum + amp * Math.sin((x / width) * freq + phase), 0));
+        (level +
+          waves.reduce(
+            (sum, [amp, freq, phase]) =>
+              sum + amp * Math.sin((x / width) * freq + phase),
+            0
+          ));
       if (y >= line) return color;
     }
-    if (Math.hypot(x - sun.x * width, y - sun.y * height) < sun.r * height) return sunColor;
+    if (Math.hypot(x - sun.x * width, y - sun.y * height) < sun.r * height)
+      return sunColor;
     return mix(top, bottom, y / height);
   });
 }
@@ -82,8 +88,22 @@ const pictures = {
     sky: ["#9fd3e6", "#f4e3c1"],
     sun: { x: 0.78, y: 0.32, r: 0.09, color: "#fff3c4" },
     hills: [
-      { level: 0.55, waves: [[0.06, 5, 0.4], [0.02, 13, 1]], color: "#8fb39a" },
-      { level: 0.68, waves: [[0.05, 4, 2], [0.02, 11, 0.3]], color: "#5f8f6e" },
+      {
+        level: 0.55,
+        waves: [
+          [0.06, 5, 0.4],
+          [0.02, 13, 1],
+        ],
+        color: "#8fb39a",
+      },
+      {
+        level: 0.68,
+        waves: [
+          [0.05, 4, 2],
+          [0.02, 11, 0.3],
+        ],
+        color: "#5f8f6e",
+      },
       { level: 0.82, waves: [[0.04, 3, 1.2]], color: "#3f6b4f" },
     ],
   }),
@@ -91,16 +111,37 @@ const pictures = {
     sky: ["#d9dde3", "#eef0f2"],
     sun: { x: 0.25, y: 0.3, r: 0.07, color: "#f7f7f2" },
     hills: [
-      { level: 0.5, waves: [[0.05, 6, 0], [0.02, 15, 2]], color: "#c4cad3" },
+      {
+        level: 0.5,
+        waves: [
+          [0.05, 6, 0],
+          [0.02, 15, 2],
+        ],
+        color: "#c4cad3",
+      },
       { level: 0.63, waves: [[0.05, 4, 1.5]], color: "#a9b2be" },
-      { level: 0.78, waves: [[0.04, 5, 0.7], [0.015, 17, 0]], color: "#8a95a4" },
+      {
+        level: 0.78,
+        waves: [
+          [0.04, 5, 0.7],
+          [0.015, 17, 0],
+        ],
+        color: "#8a95a4",
+      },
     ],
   }),
   "/covers/dusk.png": landscape({
     sky: ["#2e3a6b", "#e8a87c"],
     sun: { x: 0.6, y: 0.62, r: 0.11, color: "#ffd59a" },
     hills: [
-      { level: 0.62, waves: [[0.05, 5, 2.4], [0.02, 12, 0]], color: "#4a4e7a" },
+      {
+        level: 0.62,
+        waves: [
+          [0.05, 5, 2.4],
+          [0.02, 12, 0],
+        ],
+        color: "#4a4e7a",
+      },
       { level: 0.74, waves: [[0.04, 4, 0.2]], color: "#33365c" },
       { level: 0.86, waves: [[0.03, 6, 1]], color: "#22243f" },
     ],
@@ -120,7 +161,8 @@ const pictures = {
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = Date.now();
-const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escape = (s) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const stories = [
   {
@@ -155,62 +197,84 @@ const stories = [
     title: "A Go Go",
     section: "Culture",
     days: 4,
-    text: ["The dance hall on Harbour Street reopens on Friday, sixty years after its last night. Doors at eight. Shoes optional."],
+    text: [
+      "The dance hall on Harbour Street reopens on Friday, sixty years after its last night. Doors at eight. Shoes optional.",
+    ],
   },
   {
     title: "Traffic Lights",
     section: "Town",
     days: 7,
-    text: ["The town's only set of traffic lights turns fifty this week. Drivers celebrated the way they always have: by waiting."],
+    text: [
+      "The town's only set of traffic lights turns fifty this week. Drivers celebrated the way they always have: by waiting.",
+    ],
   },
   {
     title: "Tu as le droit de tenir le silence",
     section: "Courts",
     days: 12,
-    text: ["A visitor from our twin town in France has been praised by the magistrate for the quietest hearing on record."],
+    text: [
+      "A visitor from our twin town in France has been praised by the magistrate for the quietest hearing on record.",
+    ],
   },
   {
     title: "The Direction of the Eye",
     section: "Culture",
     days: 19,
-    text: ["A study by the museum finds that nine visitors in ten look left first. The gift shop has been moved accordingly."],
+    text: [
+      "A study by the museum finds that nine visitors in ten look left first. The gift shop has been moved accordingly.",
+    ],
   },
   {
     title: "You Paint Yourself White",
     section: "Coast",
     days: 33,
-    text: ["Volunteers gave the lighthouse its first fresh coat in a decade. Most of them came home the same colour."],
+    text: [
+      "Volunteers gave the lighthouse its first fresh coat in a decade. Most of them came home the same colour.",
+    ],
   },
   {
     title: "She Sits Alone Waiting for Suggestions",
     section: "Town",
     days: 41,
-    text: ["The library's new advice desk opens on Tuesdays. So far: three questions about tomatoes, one about the meaning of life."],
+    text: [
+      "The library's new advice desk opens on Tuesdays. So far: three questions about tomatoes, one about the meaning of life.",
+    ],
   },
   {
     title: "August 10",
     section: "What's on",
     days: 52,
     cover: "/covers/dusk.png",
-    text: ["The summer fair returns on August 10, with the pie contest moved indoors after last year's incident with the gulls."],
+    text: [
+      "The summer fair returns on August 10, with the pie contest moved indoors after last year's incident with the gulls.",
+    ],
   },
   {
     title: "The Past Recedes",
     section: "Coast",
     days: 60,
-    text: ["The old pier has lost another metre to the tide. Historians call it a lesson. Anglers call it a longer cast."],
+    text: [
+      "The old pier has lost another metre to the tide. Historians call it a lesson. Anglers call it a longer cast.",
+    ],
   },
   {
     title: "This Is How We Chill",
     section: "Weather",
     days: 75,
-    text: ["With a heatwave on the way, the council is opening the ice rink for free. The ice cream van has extended its route to the allotments."],
+    text: [
+      "With a heatwave on the way, the council is opening the ice rink for free. The ice cream van has extended its route to the allotments.",
+    ],
   },
 ];
 
 const when = (story) => new Date(now - story.days * DAY);
-const cover = (story) => (story.cover ? `<figure><img src="${SITE}${story.cover}" alt=""></figure>` : "");
-const paragraphs = (story) => story.text.map((line) => `<p>${escape(line)}</p>`).join("");
+const cover = (story) =>
+  story.cover
+    ? `<figure><img src="${SITE}${story.cover}" alt=""></figure>`
+    : "";
+const paragraphs = (story) =>
+  story.text.map((line) => `<p>${escape(line)}</p>`).join("");
 const feed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
 <channel>
@@ -298,14 +362,17 @@ const site = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>
 const MARGIN = 32;
 const CHROME = { tabs: 44, toolbar: 41 };
 
-const stroke = (d) => `<svg viewBox="0 0 16 16" class="stroke"><path d="${d}"/></svg>`;
+const stroke = (d) =>
+  `<svg viewBox="0 0 16 16" class="stroke"><path d="${d}"/></svg>`;
 const icons = {
   back: stroke("M10 3 5 8l5 5"),
   forward: stroke("m6 3 5 5-5 5"),
   reload: stroke("M13 8a5 5 0 1 1-1.47-3.54M13 2.5V5h-2.5"),
   lock: `<svg viewBox="0 0 16 16" class="stroke"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>`,
   menu: stroke("M3 4.5h10M3 8h10M3 11.5h10"),
-  star: stroke("M8 2.3l1.73 3.5 3.87.56-2.8 2.73.66 3.85L8 11.12l-3.46 1.82.66-3.85-2.8-2.73 3.87-.56z"),
+  star: stroke(
+    "M8 2.3l1.73 3.5 3.87.56-2.8 2.73.66 3.85L8 11.12l-3.46 1.82.66-3.85-2.8-2.73 3.87-.56z"
+  ),
   extensions: `<svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="9" y="2" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="2" y="9" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="9.5" y="9.5" width="4" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>`,
   close: stroke("m5 5 6 6m0-6-6 6"),
   plus: stroke("M8 3.5v9M3.5 8h9"),
@@ -459,9 +526,17 @@ const firefox = await launch({
 
 try {
   await mkdir(OUT, { recursive: true });
-  const chrome = (await firefox.send("browsingContext.getTree", { "moz:scope": "chrome" })).contexts[0].context;
+  const chrome = (
+    await firefox.send("browsingContext.getTree", { "moz:scope": "chrome" })
+  ).contexts[0].context;
   const inChrome = async (expression) =>
-    (await firefox.send("script.evaluate", { expression, target: { context: chrome }, awaitPromise: false })).result.value;
+    (
+      await firefox.send("script.evaluate", {
+        expression,
+        target: { context: chrome },
+        awaitPromise: false,
+      })
+    ).result.value;
 
   /** What `context` shows, or the part of it in `box` (page pixels), as a PNG */
   const capture = async (context, box) => {
@@ -485,35 +560,68 @@ try {
     );
 
   await firefox.extension(`browser.storage.sync.set({ theme: "day" })`);
-  const preview = await firefox.newTab(firefox.extUrl(`show.html?url=${encodeURI(FEED)}`));
+  const preview = await firefox.newTab(
+    firefox.extUrl(`show.html?url=${encodeURI(FEED)}`)
+  );
 
   // The window sized so the page itself is WIDTH by HEIGHT
   await inChrome(`window.resizeTo(${WIDTH}, ${HEIGHT})`);
   await sleep(500);
   const inner = await firefox.evaluate(preview, `[innerWidth, innerHeight]`);
-  await inChrome(`window.resizeTo(${2 * WIDTH - inner[0]}, ${2 * HEIGHT - inner[1]})`);
+  await inChrome(
+    `window.resizeTo(${2 * WIDTH - inner[0]}, ${2 * HEIGHT - inner[1]})`
+  );
   await waitFor(async () => {
     const [w, h] = await firefox.evaluate(preview, `[innerWidth, innerHeight]`);
     return w === WIDTH && h === HEIGHT;
   });
 
   // The preview at the top, with the titles column beside it
-  await waitFor(() => firefox.evaluate(preview, `!!document.querySelector(".titles [aria-current]")`));
+  await waitFor(() =>
+    firefox.evaluate(
+      preview,
+      `!!document.querySelector(".titles [aria-current]")`
+    )
+  );
   await imagesLoaded(preview);
   await sleep(1000);
   pages["/shots/preview.png"] = await capture(preview);
 
   // The popup, listing a page's feeds
   const links = [
-    { type: "application/rss+xml", url: FEED, title: "The Daily Refrain: Top stories" },
-    { type: "application/atom+xml", url: `${SITE}/coast.xml`, title: "The Daily Refrain: Coast" },
-    { type: "application/feed+json", url: `${SITE}/weather.json`, title: "The Daily Refrain: Weather" },
+    {
+      type: "application/rss+xml",
+      url: FEED,
+      title: "The Daily Refrain: Top stories",
+    },
+    {
+      type: "application/atom+xml",
+      url: `${SITE}/coast.xml`,
+      title: "The Daily Refrain: Coast",
+    },
+    {
+      type: "application/feed+json",
+      url: `${SITE}/weather.json`,
+      title: "The Daily Refrain: Weather",
+    },
   ];
-  const popup = await firefox.newTab(firefox.extUrl(`popup.html?links=${encodeURIComponent(JSON.stringify(links))}`));
-  await waitFor(() => firefox.evaluate(popup, `document.querySelectorAll(".items__item-link").length === 3`));
+  const popup = await firefox.newTab(
+    firefox.extUrl(
+      `popup.html?links=${encodeURIComponent(JSON.stringify(links))}`
+    )
+  );
+  await waitFor(() =>
+    firefox.evaluate(
+      popup,
+      `document.querySelectorAll(".items__item-link").length === 3`
+    )
+  );
   await imagesLoaded(popup);
   // As wide as what it lists, the way Firefox sizes the panel
-  await firefox.evaluate(popup, `(document.body.style.width = "max-content", true)`);
+  await firefox.evaluate(
+    popup,
+    `(document.body.style.width = "max-content", true)`
+  );
   await sleep(500);
   const popupBox = await firefox.evaluate(
     popup,
@@ -522,7 +630,8 @@ try {
   pages["/shots/popup.png"] = await capture(popup, popupBox);
 
   // Each in the window, as Firefox would show it
-  const svg = async (path) => `data:image/svg+xml;base64,${(await readFile(resolve(import.meta.dirname, "../ext", path))).toString("base64")}`;
+  const svg = async (path) =>
+    `data:image/svg+xml;base64,${(await readFile(resolve(import.meta.dirname, "../ext", path))).toString("base64")}`;
   const extensionIcon = await svg("icons/icon-color.svg");
   const extensionPage = {
     identity: `<img src="${extensionIcon}" alt=""> Want My RSS`,
@@ -532,14 +641,24 @@ try {
   const windows = {
     popup: {
       frame: "#f0f0f4",
-      page: browserWindow({ theme: "light", title: "The Daily Refrain", favicon: "/icon.png",
+      page: browserWindow({
+        theme: "light",
+        title: "The Daily Refrain",
+        favicon: "/icon.png",
         address: { identity: icons.lock, text: "dailyrefrain.example" },
-        content: `<iframe src="${SITE}/"></iframe>`, panel: "/shots/popup.png" }),
+        content: `<iframe src="${SITE}/"></iframe>`,
+        panel: "/shots/popup.png",
+      }),
     },
     preview: {
       frame: "#f0f0f4",
-      page: browserWindow({ theme: "light", title: "The Daily Refrain", favicon: extensionIcon, address: extensionPage,
-        content: `<img src="/shots/preview.png" alt="">` }),
+      page: browserWindow({
+        theme: "light",
+        title: "The Daily Refrain",
+        favicon: extensionIcon,
+        address: extensionPage,
+        content: `<img src="/shots/preview.png" alt="">`,
+      }),
     },
   };
   pages["/mockup/round.html"] = rounder;
@@ -547,7 +666,10 @@ try {
   const mockup = await firefox.newTab();
   await firefox.send("browsingContext.setViewport", {
     context: mockup,
-    viewport: { width: WIDTH + 2 * MARGIN, height: CHROME.tabs + CHROME.toolbar + HEIGHT + 2 * MARGIN },
+    viewport: {
+      width: WIDTH + 2 * MARGIN,
+      height: CHROME.tabs + CHROME.toolbar + HEIGHT + 2 * MARGIN,
+    },
     devicePixelRatio: SCALE,
   });
   for (const [name, { frame, page }] of Object.entries(windows)) {
@@ -555,15 +677,31 @@ try {
     await firefox.navigate(mockup, `${server.url}/mockup/${name}.html`);
     await imagesLoaded(mockup);
     if (page.includes(`class="panel"`)) {
-      await waitFor(() => firefox.evaluate(mockup, `document.body.dataset.ready === "true"`));
+      await waitFor(() =>
+        firefox.evaluate(mockup, `document.body.dataset.ready === "true"`)
+      );
     }
     await sleep(500);
-    const box = await firefox.evaluate(mockup, `document.querySelector(".window").getBoundingClientRect().toJSON()`);
-    pages[`/shots/window-${name}.png`] = await capture(mockup, { x: box.x, y: box.y, width: box.width, height: box.height });
+    const box = await firefox.evaluate(
+      mockup,
+      `document.querySelector(".window").getBoundingClientRect().toJSON()`
+    );
+    pages[`/shots/window-${name}.png`] = await capture(mockup, {
+      x: box.x,
+      y: box.y,
+      width: box.width,
+      height: box.height,
+    });
 
     await firefox.navigate(mockup, `${server.url}/mockup/round.html`);
-    const png = await firefox.evaluate(mockup, `round("/shots/window-${name}.png", "${frame}")`);
-    await writeFile(join(OUT, `${name}.png`), Buffer.from(png.slice(png.indexOf(",") + 1), "base64"));
+    const png = await firefox.evaluate(
+      mockup,
+      `round("/shots/window-${name}.png", "${frame}")`
+    );
+    await writeFile(
+      join(OUT, `${name}.png`),
+      Buffer.from(png.slice(png.indexOf(",") + 1), "base64")
+    );
     console.log(`screenshots/${name}.png`);
   }
 } finally {

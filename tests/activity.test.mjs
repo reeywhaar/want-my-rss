@@ -7,7 +7,10 @@ const start = Date.UTC(2026, 0, 1);
 
 /** `count` dates, `gap` ms apart, newest first like most feeds */
 const every = (gap, count) =>
-  Array.from({ length: count }, (_, i) => new Date(start + (count - 1 - i) * gap));
+  Array.from(
+    { length: count },
+    (_, i) => new Date(start + (count - 1 - i) * gap)
+  );
 
 const frequency = (dates) => feedActivity(dates).frequency;
 
@@ -21,12 +24,22 @@ test("no dated items: nothing to show", () => {
 
 test("one dated item, or all at once: only the latest", () => {
   const date = new Date(start);
-  assert.deepEqual(feedActivity([date, undefined]), { frequency: null, latest: date });
-  assert.deepEqual(feedActivity([date, new Date(start)]), { frequency: null, latest: date });
+  assert.deepEqual(feedActivity([date, undefined]), {
+    frequency: null,
+    latest: date,
+  });
+  assert.deepEqual(feedActivity([date, new Date(start)]), {
+    frequency: null,
+    latest: date,
+  });
 });
 
 test("latest is the newest date, whatever the order", () => {
-  const dates = [new Date(start + DAY), new Date(start + 5 * DAY), new Date(start)];
+  const dates = [
+    new Date(start + DAY),
+    new Date(start + 5 * DAY),
+    new Date(start),
+  ];
   assert.equal(feedActivity(dates).latest.getTime(), start + 5 * DAY);
 });
 

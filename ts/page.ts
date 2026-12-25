@@ -23,9 +23,8 @@
     const feeds: Data[] = [];
     const feedsUrl = "https://www.youtube.com/feeds/videos.xml";
 
-    const browse = unwrap(
-      document.querySelector("ytd-browse:not([hidden])")
-    )?.data?.metadata;
+    const browse = unwrap(document.querySelector("ytd-browse:not([hidden])"))
+      ?.data?.metadata;
     const channel = browse?.channelMetadataRenderer;
     if (channel?.rssUrl) {
       feeds.push({

@@ -23,11 +23,17 @@ function withSystem(scheme, fn) {
   describe(`${scheme} system`, () => {
     let firefox;
 
-    before(async () => {
-      firefox = await launch({
-        prefs: { "layout.css.prefers-color-scheme.content-override": scheme === "dark" ? 0 : 1 },
-      });
-    }, { timeout: 60000 });
+    before(
+      async () => {
+        firefox = await launch({
+          prefs: {
+            "layout.css.prefers-color-scheme.content-override":
+              scheme === "dark" ? 0 : 1,
+          },
+        });
+      },
+      { timeout: 60000 }
+    );
 
     after(async () => {
       await firefox?.close();
@@ -40,28 +46,46 @@ function withSystem(scheme, fn) {
 /** Opens the feed preview with `theme` saved, or none */
 async function preview(firefox, theme) {
   await firefox.extension(
-    theme ? `browser.storage.sync.set({ theme: "${theme}" })` : `browser.storage.sync.remove("theme")`
+    theme
+      ? `browser.storage.sync.set({ theme: "${theme}" })`
+      : `browser.storage.sync.remove("theme")`
   );
-  const tab = await firefox.newTab(firefox.extUrl(`show.html?url=${encodeURI(`${server.url}/feed.rss`)}`));
+  const tab = await firefox.newTab(
+    firefox.extUrl(`show.html?url=${encodeURI(`${server.url}/feed.rss`)}`)
+  );
   await waitFor(() =>
-    firefox.evaluate(tab, `!!document.querySelector("theme-switch")?.shadowRoot?.querySelector("[aria-checked=true]")`)
+    firefox.evaluate(
+      tab,
+      `!!document.querySelector("theme-switch")?.shadowRoot?.querySelector("[aria-checked=true]")`
+    )
   );
   const state = () =>
-    firefox.evaluate(tab, `({
+    firefox.evaluate(
+      tab,
+      `({
       page: document.documentElement.dataset.theme,
       checked: document.querySelector("theme-switch").shadowRoot.querySelector("[aria-checked=true]").title,
       thumb: document.querySelector("theme-switch").shadowRoot.querySelector(".theme-switch").style.getPropertyValue("--index"),
-    })`);
+    })`
+    );
   const click = (label) =>
-    firefox.evaluate(tab, `document.querySelector("theme-switch").shadowRoot.querySelector("[title=${label}]").click()`);
-  const saved = async () => (await firefox.extension(`browser.storage.sync.get("theme")`)).theme;
+    firefox.evaluate(
+      tab,
+      `document.querySelector("theme-switch").shadowRoot.querySelector("[title=${label}]").click()`
+    );
+  const saved = async () =>
+    (await firefox.extension(`browser.storage.sync.get("theme")`)).theme;
   return { state, click, saved };
 }
 
 withSystem("light", (firefox) => {
   test("auto by default, following the system", async () => {
     const { state } = await preview(firefox());
-    assert.deepEqual(await state(), { page: "day", checked: "Auto", thumb: "0" });
+    assert.deepEqual(await state(), {
+      page: "day",
+      checked: "Auto",
+      thumb: "0",
+    });
   });
 
   test("light and dark are picked and saved", async () => {
@@ -69,33 +93,61 @@ withSystem("light", (firefox) => {
 
     await click("Dark");
     await waitFor(async () => (await state()).page === "night");
-    assert.deepEqual(await state(), { page: "night", checked: "Dark", thumb: "2" });
+    assert.deepEqual(await state(), {
+      page: "night",
+      checked: "Dark",
+      thumb: "2",
+    });
     assert.equal(await saved(), "night");
 
     await click("Light");
     await waitFor(async () => (await state()).page === "day");
-    assert.deepEqual(await state(), { page: "day", checked: "Light", thumb: "1" });
+    assert.deepEqual(await state(), {
+      page: "day",
+      checked: "Light",
+      thumb: "1",
+    });
     assert.equal(await saved(), "day");
 
     await click("Auto");
     await waitFor(async () => (await saved()) === "auto");
-    assert.deepEqual(await state(), { page: "day", checked: "Auto", thumb: "0" });
+    assert.deepEqual(await state(), {
+      page: "day",
+      checked: "Auto",
+      thumb: "0",
+    });
   });
 
   test("keeps themes saved before auto existed", async () => {
-    assert.deepEqual(await (await preview(firefox(), "night")).state(), { page: "night", checked: "Dark", thumb: "2" });
-    assert.deepEqual(await (await preview(firefox(), "day")).state(), { page: "day", checked: "Light", thumb: "1" });
+    assert.deepEqual(await (await preview(firefox(), "night")).state(), {
+      page: "night",
+      checked: "Dark",
+      thumb: "2",
+    });
+    assert.deepEqual(await (await preview(firefox(), "day")).state(), {
+      page: "day",
+      checked: "Light",
+      thumb: "1",
+    });
   });
 });
 
 withSystem("dark", (firefox) => {
   test("auto follows a dark system", async () => {
     const { state } = await preview(firefox());
-    assert.deepEqual(await state(), { page: "night", checked: "Auto", thumb: "0" });
+    assert.deepEqual(await state(), {
+      page: "night",
+      checked: "Auto",
+      thumb: "0",
+    });
   });
 
   test("light still wins over a dark system", async () => {
     const { state } = await preview(firefox(), "day");
-    assert.deepEqual(await state(), { page: "day", checked: "Light", thumb: "1" });
+    assert.deepEqual(await state(), {
+      page: "day",
+      checked: "Light",
+      thumb: "1",
+    });
   });
 });

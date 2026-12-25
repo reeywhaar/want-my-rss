@@ -1,9 +1,6 @@
 {
   "compilerOptions": {
-    "lib": [
-      "es2022",
-      "dom"
-    ],
+    "lib": ["es2022", "dom"],
     "rootDir": "./ts",
     "outDir": "./ext/js",
     "target": "es2017",
@@ -16,16 +13,10 @@
     "strict": true,
     "alwaysStrict": true,
     "forceConsistentCasingInFileNames": true,
-    "types": [
-      "firefox-webext-browser"
-    ],
+    "types": ["firefox-webext-browser"]
   },
-  "include": [
-    "./ts/**/*.ts"
-  ],
-  "exclude": [
-    "node_modules"
-  ],
+  "include": ["./ts/**/*.ts"],
+  "exclude": ["node_modules"],
   "typeAcquisition": {
     "enable": true
   }
