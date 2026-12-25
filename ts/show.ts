@@ -373,7 +373,8 @@ async function render({
                 <header class="item__header">
                   ${vif(
                     () => item.image,
-                    (url) => `<img class="item__image" src="${escapeHtml(url)}"/>`
+                    (url) =>
+                      `<img class="item__image" src="${escapeHtml(url)}"/>`
                   )}
                   <h2 class="item__title">
                     ${vif(
@@ -666,7 +667,9 @@ async function setHotkeyNavigation(): Promise<void> {
         if (!currentEl) return;
         const rect = currentEl.getBoundingClientRect();
         const next =
-          rect.y > articleInset() + 2 ? currentEl : currentEl.nextElementSibling;
+          rect.y > articleInset() + 2
+            ? currentEl
+            : currentEl.nextElementSibling;
         if (next) {
           next.scrollIntoView({ behavior: "smooth", block: "start" });
         } else {
