@@ -1,11 +1,20 @@
 # ![icon](ext/icons/icon-color.svg) WANT MY RSS
 
-An [extension for Firefox](https://addons.mozilla.org/addon/want-my-rss/) that restores some of RSS functionality which Firefox abandoned. Functionality includes:
+An [extension for Firefox](https://addons.mozilla.org/addon/want-my-rss/) that restores some of RSS functionality which Firefox abandoned.
 
-- Show indicator in the url bar if feed link available
-- Show preview page with rss feed
-- Subscribe button
+![A page's feeds, listed from the button in the address bar](screenshots/popup.png)
+
+![The feed open in the preview, with a column of its article titles](screenshots/preview.png)
+
+## Features
+
+- **Finds the feeds a page has**: a button in the address bar, and a count on the toolbar button, list them. RSS, Atom and JSON Feed
+- **Previews a feed instead of showing its XML**, when you follow a link to one, `feed:` links included
+- On a wide window, **a column of article titles** beside the preview: click one to jump to it, and the one you are reading stays highlighted. A bar with the feed's title and subscribe button follows you down the page
+- **Subscribes in one click** with Feedly, The Old Reader, Inoreader, News Blur, BazQux, Feedbin, CommaFeed or Nooshub, a reader of your own, or the system's default feed app
+- Light, dark or automatic theme, sorting by date, relative or full dates, and media hidden until clicked
 - Keyboard navigation with ←|j for previous and →|k for next article
+- Works in Firefox for Android too
 
 [![Screencap](https://img.youtube.com/vi/d3tP7JFOLqc/0.jpg)](https://youtu.be/d3tP7JFOLqc)
 
@@ -18,6 +27,8 @@ Also you can add your preferred reader in extension's preferences.
 ## Contributing
 
 Contributions are welcome. Fill issues, make prs!
+
+The screenshots above come from `npm run screenshots`, which shows the extension a made-up feed in headless Firefox.
 
 ## Changelog
 
