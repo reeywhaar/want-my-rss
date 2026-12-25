@@ -32,6 +32,14 @@ The screenshots above come from `npm run screenshots`, which shows the extension
 
 ## Changelog
 
+### 0.43
+
+_Miles in Paris 1989_
+
+- Added an option to hide the sidebar with article titles (#95)
+- Options now say what each one does
+- Fixed articles jumping when picked from the sidebar, or when scrolled into view
+
 ### 0.42
 
 _I Swear They Moved That Sign_
