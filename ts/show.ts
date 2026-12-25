@@ -133,7 +133,7 @@ async function main(): Promise<void> {
   fr.innerHTML = await render({ data, url });
   if (mediaHidden) hideMedia(fr.content.querySelector("#items")!);
   // Lays the page out with the titles column, where there's room for it
-  container.classList.add("body--feed");
+  container.classList.toggle("body--feed", await Storage.get("showSidebar"));
   container.append(fr.content);
   setTopBar();
 
@@ -158,6 +158,10 @@ async function main(): Promise<void> {
       const items = document.getElementById("items")!;
       if (mediaHidden) hideMedia(items);
       else items.querySelectorAll(".media-placeholder").forEach(showMedia);
+    }
+    if (changes.hasOwnProperty("showSidebar")) {
+      container.classList.toggle("body--feed", changes.showSidebar!.newValue);
+      markCurrentTitle();
     }
     if (changes.hasOwnProperty("useRelativeTime")) {
       document.querySelectorAll("time[is='relative-date']").forEach((el) => {

@@ -26,6 +26,7 @@ type RawStorageProperties = {
   openInNewTab: boolean;
   showInAddressBar: boolean;
   hideMedia: boolean;
+  showSidebar: boolean;
 };
 
 type RawStorageChange = {
@@ -45,6 +46,7 @@ const storageDefaults: RawStorageProperties = {
   openInNewTab: false,
   showInAddressBar: true,
   hideMedia: false,
+  showSidebar: true,
 };
 
 /**

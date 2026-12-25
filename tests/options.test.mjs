@@ -162,3 +162,16 @@ test("turns hiding media on and off", async () => {
   await run(`${checkbox}.click()`);
   await waitFor(async () => (await setting()) === false);
 });
+
+test("turns the sidebar off and on (#95)", async () => {
+  await openOptions();
+  const setting = async () => (await run(`browser.storage.sync.get("showSidebar")`)).showSidebar;
+  const checkbox = `[...document.querySelectorAll(".options label")].find((x) => x.textContent === "Show sidebar").querySelector("input")`;
+  assert.equal(await run(`${checkbox}.checked`), true, "on by default");
+
+  await run(`${checkbox}.click()`);
+  await waitFor(async () => (await setting()) === false);
+
+  await run(`${checkbox}.click()`);
+  await waitFor(async () => (await setting()) === true);
+});

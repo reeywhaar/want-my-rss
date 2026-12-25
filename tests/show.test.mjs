@@ -217,6 +217,36 @@ test("lists article titles in a column beside the articles, where there's room",
   }
 });
 
+test("the sidebar can be turned off, and on again, without a reload (#95)", async () => {
+  const { tab } = await preview("/activity.rss");
+  const column = () =>
+    firefox.evaluate(tab, `(() => {
+      const column = document.querySelector(".titles");
+      return {
+        shown: getComputedStyle(column).display !== "none",
+        current: column.querySelector("[aria-current] .titles__title")?.textContent ?? null,
+        articlesLeft: Math.round(document.getElementById("items").getBoundingClientRect().left),
+      };
+    })()`);
+  await waitFor(async () => (await column()).current);
+  const on = await column();
+  assert.equal(on.shown, true, "shown by default");
+
+  try {
+    await firefox.extension(`browser.storage.sync.set({ showSidebar: false })`);
+    await waitFor(async () => !(await column()).shown);
+    const off = await column();
+    assert.equal(off.shown, false);
+    assert.ok(off.articlesLeft < on.articlesLeft, "the articles take its place");
+
+    await firefox.extension(`browser.storage.sync.set({ showSidebar: true })`);
+    await waitFor(async () => (await column()).shown);
+    assert.deepEqual(await column(), on);
+  } finally {
+    await firefox.extension(`browser.storage.sync.remove("showSidebar")`);
+  }
+});
+
 test("articles on screen keep still once a picked one is reached", async () => {
   // Short articles, like a link aggregator's, and one long one
   pages["/short.rss"] = `<?xml version="1.0"?><rss version="2.0"><channel><title>Short</title><description>Links</description>

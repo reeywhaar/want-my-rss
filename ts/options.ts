@@ -376,6 +376,29 @@ function AdditionalControls({ className = "" }: { className?: string } = {}) {
   })();
   root.appendChild(hideMediaLabel);
 
+  const sidebarLabel = (() => {
+    const div = document.createElement("div");
+    const label = document.createElement("label");
+    label.title =
+      "A column of article titles beside the feed preview, when the window is wide enough";
+    div.appendChild(label);
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    Storage.get("showSidebar").then((val) => (checkbox.checked = val));
+    label.appendChild(checkbox);
+    checkbox.addEventListener("change", () => {
+      Storage.set("showSidebar", checkbox.checked);
+    });
+
+    const span = document.createElement("span");
+    span.textContent = "Show sidebar";
+    label.appendChild(span);
+
+    return div;
+  })();
+  root.appendChild(sidebarLabel);
+
   const resetButton = document.createElement("button");
   resetButton.className = "button button--danger options__reset-button";
   resetButton.textContent = "Reset";
