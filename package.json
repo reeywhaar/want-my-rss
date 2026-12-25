@@ -14,7 +14,8 @@
     "compile": "env-cmd --silent -- tsc",
     "tscheck": "env-cmd --silent -- tsc --noEmit",
     "tscheck:watch": "env-cmd --silent -- tsc --noEmit --watch",
-    "test": "env-cmd --silent -- tsc && node --test --test-timeout=120000 tests/"
+    "test": "env-cmd --silent -- tsc && node --test --test-timeout=120000 tests/",
+    "screenshots": "env-cmd --silent -- tsc && node scripts/screenshots.mjs"
   },
   "repository": {
     "type": "git",
